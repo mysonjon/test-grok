@@ -1,0 +1,51 @@
+services:
+  # Next.js Development Server - No caching!
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      # Database configuration
+      - DATABASE_URL=file:./data/app.db
+      # Inngest configuration
+      - INNGEST_DEV=1
+      - INNGEST_SIGNING_KEY=${INNGEST_SIGNING_KEY:-dev-signing-key}
+      - INNGEST_EVENT_KEY=${INNGEST_EVENT_KEY:-dev-event-key}
+      - INNGEST_BASE_URL=http://inngest:8288
+      # Grok API configuration
+      - XAI_API_KEY=${XAI_API_KEY:-}
+      - GROK_API_KEY=${XAI_API_KEY:-}
+      - GROK_API_URL=${GROK_API_URL:-https://api.x.ai/v1}
+    volumes:
+      # Persist SQLite database
+      - ./data:/app/data
+      # Live reload for development
+      - ./src:/app/src
+      - ./public:/app/public
+      - ./components.json:/app/components.json
+      - ./tailwind.config.ts:/app/tailwind.config.ts
+      - ./tsconfig.json:/app/tsconfig.json
+      - ./next.config.ts:/app/next.config.ts
+    depends_on:
+      - inngest
+    networks:
+      - grok-sdr
+
+  # Inngest Dev Server for local development
+  inngest:
+    image: inngest/inngest:latest
+    command: "inngest dev -u http://app:3000/api/inngest"
+    ports:
+      - "8288:8288"
+    networks:
+      - grok-sdr
+
+networks:
+  grok-sdr:
+    driver: bridge
+
+volumes:
+  data:
+    driver: local
